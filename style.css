@@ -18,10 +18,23 @@ button{width:100%;min-height:64px;border:0;border-radius:20px;font:inherit;font-
 button:active{transform:scale(.97)}
 button:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}
 .plain{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--soft);font-size:20px;min-height:56px}
+#tricks{list-style:none;padding:4px 16px;width:100%;background:#ffffff14;border-radius:20px}
+#tricks li{display:flex;align-items:center;gap:12px;min-height:40px;font-weight:700}
+#tricks li+li{border-top:1px solid #ffffff1f}
+#tricks span:first-child{flex:1;text-align:left}
+#tricks b{width:42px;text-align:right;color:var(--lime);font-size:20px;font-weight:900}
+#tricks i{font-style:normal;font-size:13px;width:30px;padding:3px 0;border-radius:99px;color:var(--soft);box-shadow:inset 0 0 0 1px #ffffff40}
+#tricks i.got{background:var(--cyan);color:#12062b;box-shadow:none}
+.link{background:none;box-shadow:none;color:var(--ink);font-size:16px;font-weight:700;min-height:44px;width:auto;padding:0 16px;text-decoration:underline;text-underline-offset:4px}
+#parts{list-style:none;padding:0;width:min(100%,270px);margin:6px 0}
+#parts:empty{display:none}
+#parts li{display:flex;justify-content:space-between;font-weight:700}
+#parts li span:last-child{color:var(--lime)}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #problem{background:var(--pink);color:#12062b;font-weight:700;padding:12px 16px;border-radius:14px}
 
-.stage{position:relative;width:220px;height:210px;perspective:700px;display:grid;place-items:center}
-.phone{width:86px;height:172px;border-radius:20px;background:linear-gradient(150deg,var(--cyan),var(--pink));border:5px solid #fff;box-shadow:0 0 44px #ff3d9aaa;animation:flip 2.6s cubic-bezier(.35,0,.3,1) infinite}
+.stage{position:relative;width:200px;height:180px;perspective:700px;display:grid;place-items:center}
+.phone{width:74px;height:148px;border-radius:20px;background:linear-gradient(150deg,var(--cyan),var(--pink));border:5px solid #fff;box-shadow:0 0 44px #ff3d9aaa;animation:flip 2.6s cubic-bezier(.35,0,.3,1) infinite}
 .phone b{display:block;width:28px;height:8px;border-radius:9px;background:#12062b;margin:10px auto}
 .ring{position:absolute;inset:14px 0;border:4px solid var(--cyan);border-radius:50%;transform:rotate(-24deg) scaleX(.5);opacity:.55}
 .ring.two{border-color:var(--pink);transform:rotate(24deg) scaleX(.5)}

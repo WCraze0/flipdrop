@@ -47,7 +47,7 @@ export class ThrowDetector {
     this.k = { ...TUNING, ...tuning };
     this.reset();
   }
-  reset() { this.state = 'held'; this.run = []; this.after = []; this.lastT = null; }
+  reset() { this.state = 'held'; this.run = []; this.after = []; this.lastT = null; this.turned = 0; this.turns = 0; }
 
   push(s) {
     // A long gap (app in background, phone call) means we missed what happened.
@@ -55,6 +55,7 @@ export class ThrowDetector {
       if (this.state !== 'held') this.emit({ type: 'cancel' });
       this.reset();
     }
+    const step = this.lastT === null ? 0 : s.t - this.lastT;
     this.lastT = s.t;
     const w2 = s.wx ** 2 + s.wy ** 2 + s.wz ** 2;
     const a = Math.hypot(s.ax, s.ay, s.az);
@@ -66,11 +67,15 @@ export class ThrowDetector {
       return;
     }
     if (floating) {
+      if (!this.run.length) this.turned = this.turns = 0;
       this.run.push({ ...s, a, w: Math.sqrt(w2) });
+      this.turned += Math.sqrt(w2) * step / (2 * Math.PI);
       if (this.state === 'held' && this.run.length >= this.k.startSamples) {
         this.state = 'air';
         this.emit({ type: 'air' });
       }
+      // Live count, only for the sound of each turn. Points come from measure().
+      if (this.state === 'air' && this.turned >= this.turns + 1) this.emit({ type: 'turn', n: ++this.turns });
       if (this.state === 'air' && s.t - this.run[0].t > this.k.maxAir) {
         this.emit({ type: 'cancel' });
         this.reset();
@@ -98,11 +103,15 @@ export class ThrowDetector {
     const { r, end } = trimToFlight(this.run, endT);
     const airtime = end - r[0].t;
     if (airtime < this.k.minAir) return null;
-    let flip = 0, spin = 0, along = 0, unsure = 0;
+    let flip = 0, spin = 0, along = 0, unsure = 0, x = 0, y = 0, early = 0;
     r.forEach((s, i) => {
       const dt = (i + 1 < r.length ? r[i + 1].t : end) - s.t;
       flip += Math.hypot(s.wx, s.wy) * dt;
       spin += Math.abs(s.wz) * dt;
+      x += Math.abs(s.wx) * dt;
+      y += Math.abs(s.wy) * dt;
+      // Phones twist partway through a flip, which swaps front and back, so only trust the start.
+      if (i < r.length / 3) early += s.wx * dt;
       // Spinning can only push the sensor sideways to the spin axis. A steady pull ALONG
       // the axis is gravity, so the phone is being held up (e.g. twirling on a table).
       if (s.w > 1) along += (s.ax * s.wx + s.ay * s.wy + s.az * s.wz) / s.w;
@@ -111,7 +120,9 @@ export class ThrowDetector {
     if (Math.abs(along / r.length) > 6) return null;
     // Mostly-unsure readings with little rotation are a wrist flick, not a throw.
     if (unsure > r.length / 2 && (flip + spin) * DEG < 200) return null;
-    return { airtime, flipDeg: flip * DEG, spinDeg: spin * DEG };
+    // Turning + about x brings the top edge toward you: a backflip.
+    const kind = y > x ? 'barrel' : early > 0 ? 'back' : 'front';
+    return { airtime, flipDeg: flip * DEG, spinDeg: spin * DEG, kind };
   }
 
   finish() {

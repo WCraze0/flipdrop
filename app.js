@@ -1,28 +1,30 @@
 import { ThrowDetector } from './detector.js';
-import { scoreThrow } from './scoring.js';
+import { scoreThrow, VALUES, NAMES } from './scoring.js';
+import { sfx, unlock, resume, setMuted } from './sound.js';
+import { burst } from './confetti.js';
 
 const $ = id => document.getElementById(id);
 const RAD = Math.PI / 180;
-const BEST_KEY = 'flipdrop.best';
-const loadBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; } };
-const saveBest = n => { try { localStorage.setItem(BEST_KEY, n); } catch { /* private mode */ } };
+const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(`flipdrop.${key}`)) ?? fallback; } catch { return fallback; } };
+const save = (key, value) => { try { localStorage.setItem(`flipdrop.${key}`, JSON.stringify(value)); } catch { /* private mode */ } };
 
-let best = loadBest(), run = null, audio = null, wakeLock = null, sensorTimer = 0;
+let best = load('best', 0), muted = load('muted', false), run = null, wakeLock = null, sensorTimer = 0;
+const landed = new Set(load('tricks', []));   // e.g. "back2" = double backflip
 const newRun = () => ({ total: 0, streak: 0, topStreak: 0, catches: 0, top: 0, topTrick: '' });
-$('startBest').textContent = best;
 
-// ---------- sound and buzz ----------
-function tone(freq, at, len, type = 'triangle', to = freq) {
-  if (!audio) return;
-  const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(freq, t);
-  o.frequency.exponentialRampToValueAtTime(to, t + len);
-  g.gain.setValueAtTime(0.35, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + len);
-  o.connect(g).connect(audio.destination);
-  o.start(t); o.stop(t + len);
+function home() {
+  $('startBest').textContent = best;
+  $('landed').textContent = `${landed.size}/12`;
+  $('tricks').innerHTML = Object.keys(VALUES).map(k => `<li><span>${NAMES[k]}</span>${[1, 2, 3].map(n => {
+    const got = landed.has(k + n);
+    return `<i class="${got ? 'got' : ''}" aria-label="${n} in one throw${got ? ', landed' : ''}">x${n}</i>`;
+  }).join('')}<b>${VALUES[k]}</b></li>`).join('');
+  $('mute').textContent = `Sound: ${muted ? 'off' : 'on'}`;
+  $('mute').setAttribute('aria-pressed', muted);
+  setMuted(muted);
 }
+home();
+
 const buzz = p => navigator.vibrate?.(p); // Android only; iPhone browsers don't offer it
 
 // ---------- screens ----------
@@ -34,7 +36,7 @@ function show(name) {
 const mood = m => { document.body.dataset.mood = m; };
 function card(title, points = '', trick = '', stats = '') {
   $('title').textContent = title; $('points').textContent = points;
-  $('trick').textContent = trick; $('stats').textContent = stats;
+  $('trick').textContent = trick; $('stats').textContent = stats; $('parts').innerHTML = '';
 }
 function header() {
   $('total').textContent = run.total; $('best').textContent = best;
@@ -45,9 +47,9 @@ function problem(text) {
 }
 
 // ---------- game ----------
-const count = (n, word) => n ? `${n} ${word}${n > 1 ? 's' : ''}` : '';
 const detector = new ThrowDetector(e => {
-  if (e.type === 'air') { mood('air'); card('Airborne!'); }
+  if (e.type === 'air') { mood('air'); card('Airborne!'); sfx.launch(); }
+  else if (e.type === 'turn') { card('Airborne!', e.n, e.n > 1 ? 'turns' : 'turn'); sfx.turn(e.n); }
   else if (e.type === 'land') { card('Did you catch it?'); }
   else if (e.type === 'cancel') { mood(''); card('Throw it!'); }
   else if (e.type === 'throw') result(scoreThrow(e, run.streak));
@@ -55,24 +57,30 @@ const detector = new ThrowDetector(e => {
 
 function result(r) {
   run.streak = r.streak;
-  const stats = [
-    [count(r.flips, 'flip'), count(r.spins, 'spin'), r.multiplier > 1 ? `combo x${r.multiplier}` : ''].filter(Boolean).join(' • '),
-    `${r.airtime.toFixed(2)}s air • about ${r.heightFt.toFixed(1)} ft • ${r.impactG.toFixed(1)}g landing`,
-  ].filter(Boolean).join('\n');
+  const stats = `${r.airtime.toFixed(2)}s air • about ${r.heightFt.toFixed(1)} ft • ${r.impactG.toFixed(1)}g landing`;
   if (r.caught) {
     const record = r.points > best;
+    const fresh = r.tricks.map(([k, n]) => k + Math.min(3, n)).filter(id => !landed.has(id));
+    fresh.forEach(id => landed.add(id));
+    if (fresh.length) save('tricks', [...landed]);
     run.total += r.points; run.catches++;
     run.topStreak = Math.max(run.topStreak, r.streak);
     if (r.points > run.top) { run.top = r.points; run.topTrick = r.name; }
-    if (record) saveBest(best = r.points);
+    if (record) save('best', best = r.points);
     mood('');
-    card(record ? 'New best!' : 'Clean catch!', `+${r.points}`, r.name, stats);
-    [523, 659, 784, 1047].slice(0, 2 + Math.min(2, r.flips)).forEach((f, i) => tone(f, i * 0.09, 0.22));
+    card(record ? 'New best!' : fresh.length ? 'New trick!' : 'Clean catch!', `+${r.points}`, r.name, stats);
+    const rows = r.parts.map(([label, p]) => [label, `+${p}`]);
+    if (r.multiplier > 1) rows.push(['Combo', `x${r.multiplier}`]);
+    $('parts').innerHTML = rows.map(([a, b]) => `<li><span>${a}</span><span>${b}</span></li>`).join('');
+    sfx.caught(r.tricks[0]?.[0] ?? 'none', r.multiplier);
+    if (r.soft) sfx.soft();
+    if (record) sfx.record(); else if (fresh.length) sfx.newTrick();
+    burst(record || fresh.length ? 90 : 25 + 10 * (r.flips + r.spins));
     buzz([40, 40, 80]);
   } else {
     mood('drop');
     card(r.reason === 'hard' ? 'Ouch. Dropped!' : 'No catch!', '0', 'Combo gone', stats);
-    tone(300, 0, 0.6, 'sawtooth', 60);
+    sfx.dropped();
     buzz(300);
   }
   header();
@@ -94,11 +102,7 @@ async function keepAwake() {
 
 async function start() {
   $('problem').hidden = true;
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    audio ??= AC ? new AC() : null;
-    audio?.resume()?.catch(() => {});
-  } catch { audio = null; }
+  unlock();
   if (typeof DeviceMotionEvent === 'undefined') return noSensor();
   // iPhones only show this prompt straight from a tap, so it has to come first.
   if (typeof DeviceMotionEvent.requestPermission === 'function') {
@@ -113,6 +117,7 @@ async function start() {
   detector.reset();
   header(); card('Throw it!', '', '', 'Flip it and catch it');
   show('play');
+  sfx.start();
   keepAwake();
   window.addEventListener('devicemotion', onMotion);
   clearTimeout(sensorTimer);
@@ -135,7 +140,8 @@ function finish() {
   $('endScore').textContent = run.total; $('endCatches').textContent = run.catches;
   $('endBest').textContent = run.top; $('endCombo').textContent = run.topStreak;
   $('endTrick').textContent = run.topTrick ? `Top trick: ${run.topTrick}` : 'No catches yet. Go again!';
-  $('startBest').textContent = best;
+  home();
+  sfx.finish();
   $('share').textContent = 'Share score';
   show('end');
 }
@@ -155,6 +161,7 @@ async function share() {
 $('go').onclick = start;
 $('again').onclick = start;
 $('share').onclick = share;
+$('mute').onclick = () => { muted = !muted; save('muted', muted); home(); unlock(); sfx.click(); };
 
 // Catching the phone means grabbing the screen, so ending a run takes a deliberate hold.
 let holdTimer = 0;
@@ -167,5 +174,5 @@ $('finish').addEventListener('keyup', release);
 $('finish').addEventListener('contextmenu', e => e.preventDefault());
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !$('play').hidden) { keepAwake(); audio?.resume()?.catch(() => {}); }
+  if (document.visibilityState === 'visible' && !$('play').hidden) { keepAwake(); resume(); }
 });

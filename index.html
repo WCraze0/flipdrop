@@ -18,15 +18,17 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-screen="start">
+<canvas id="confetti" aria-hidden="true"></canvas>
 
 <main id="start">
   <h1>FlipDrop</h1>
   <div class="stage" aria-hidden="true"><i class="ring"></i><i class="ring two"></i><div class="phone"><b></b></div></div>
   <p class="lead">Throw your phone. Flip it. Catch it.</p>
-  <ul class="rules"><li><b>100</b> per flip</li><li><b>50</b> per spin</li><li><b>x5</b> max combo</li></ul>
+  <ul id="tricks" aria-label="Tricks and points"></ul>
   <button id="go">Start</button>
   <p id="problem" role="alert" hidden></p>
-  <p class="small">Best throw: <b id="startBest">0</b></p>
+  <p class="small">Best throw: <b id="startBest">0</b> • Tricks landed: <b id="landed">0/12</b></p>
+  <button id="mute" class="link" aria-pressed="false">Sound: on</button>
   <p class="small">Stay over a bed or couch, use a case, and keep clear of people. If it hits the floor, that's on you!</p>
 </main>
 
@@ -36,6 +38,7 @@
     <p id="title">Throw it!</p>
     <p id="points"></p>
     <p id="trick"></p>
+    <ul id="parts"></ul>
     <p id="stats"></p>
   </section>
   <button id="finish"><span>Hold to finish</span></button>
