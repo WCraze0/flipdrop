@@ -1,0 +1,53 @@
+:root{color-scheme:dark;--bg:#12062b;--ink:#fff;--soft:#c9b8f2;--pink:#ff3d9a;--cyan:#2ff3e0;--lime:#d4ff3a}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overscroll-behavior:none}
+body{background:radial-gradient(90% 60% at 50% 30%,#4a1191,var(--bg));background-attachment:fixed;color:var(--ink);
+ font:17px/1.4 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;text-align:center;
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:background-color .15s}
+main{min-height:100%;max-width:480px;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+ padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+h1,h2{font-weight:900;line-height:1;letter-spacing:-.03em}
+h1{font-size:clamp(52px,17vw,76px);text-shadow:0 0 28px var(--pink)}
+h2{font-size:44px}
+.lead{font-size:20px;font-weight:700}
+.small{font-size:14px;color:var(--soft);max-width:34ch}
+.rules{list-style:none;padding:0;display:flex;gap:22px;color:var(--soft);font-size:15px}
+.rules b{display:block;font-size:28px;line-height:1.1;color:var(--lime)}
+button{width:100%;min-height:64px;border:0;border-radius:20px;font:inherit;font-size:24px;font-weight:900;color:#12062b;background:var(--lime);box-shadow:0 0 30px #d4ff3a66;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}
+.plain{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--soft);font-size:20px;min-height:56px}
+#problem{background:var(--pink);color:#12062b;font-weight:700;padding:12px 16px;border-radius:14px}
+
+.stage{position:relative;width:220px;height:210px;perspective:700px;display:grid;place-items:center}
+.phone{width:86px;height:172px;border-radius:20px;background:linear-gradient(150deg,var(--cyan),var(--pink));border:5px solid #fff;box-shadow:0 0 44px #ff3d9aaa;animation:flip 2.6s cubic-bezier(.35,0,.3,1) infinite}
+.phone b{display:block;width:28px;height:8px;border-radius:9px;background:#12062b;margin:10px auto}
+.ring{position:absolute;inset:14px 0;border:4px solid var(--cyan);border-radius:50%;transform:rotate(-24deg) scaleX(.5);opacity:.55}
+.ring.two{border-color:var(--pink);transform:rotate(24deg) scaleX(.5)}
+@keyframes flip{0%,12%{transform:translateY(18px) rotateX(0) rotateZ(-8deg)}50%{transform:translateY(-22px) rotateX(360deg) rotateZ(6deg)}88%,100%{transform:translateY(18px) rotateX(720deg) rotateZ(-8deg)}}
+
+#play{height:100%;justify-content:space-between;touch-action:none}
+header{width:100%;display:flex;justify-content:space-between;color:var(--soft);font-size:15px}
+header b{display:block;font-size:26px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+#card{width:100%;display:grid;gap:6px;justify-items:center}
+#title{font-size:clamp(34px,11vw,52px);font-weight:900;line-height:1.05}
+#points{font-size:clamp(76px,26vw,128px);font-weight:900;line-height:1;letter-spacing:-.04em;color:var(--lime);text-shadow:0 0 36px #d4ff3a88}
+#trick{font-size:26px;font-weight:800;color:var(--cyan)}
+#stats{color:var(--soft);white-space:pre-line}
+#card p:empty{display:none}
+.pop{animation:pop .35s cubic-bezier(.2,1.8,.4,1)}
+@keyframes pop{from{transform:scale(.6)}}
+[data-mood=air]{background:#0c8f9c}
+[data-mood=drop]{background:#7d0f3c}
+[data-mood=drop] #points{color:#fff;text-shadow:none}
+#finish{position:relative;overflow:hidden;background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--soft);font-size:18px;touch-action:none}
+#finish::before{content:"";position:absolute;inset:0;background:var(--pink);transform:scaleX(0);transform-origin:left;transition:transform .15s}
+#finish.holding::before{transform:scaleX(1);transition:transform .8s linear}
+#finish span{position:relative}
+#endScore{font-size:clamp(76px,26vw,120px);font-weight:900;line-height:1;color:var(--lime);text-shadow:0 0 36px #d4ff3a88}
+
+@media(orientation:landscape) and (max-height:480px){
+ main{gap:8px;max-width:640px}.stage{display:none}h1{font-size:44px}button{min-height:48px}
+ #title{font-size:30px}#points,#endScore{font-size:64px}}
+@media(prefers-reduced-motion:reduce){.phone,.pop{animation:none}.phone{transform:rotate(-14deg)}}

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FlipDrop</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Throw your phone. Land the flip. Catch it for points.">
+<meta property="og:title" content="FlipDrop">
+<meta property="og:description" content="Throw your phone. Land the flip. Catch it for points.">
+<meta name="theme-color" content="#12062b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FlipDrop">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="start">
+
+<main id="start">
+  <h1>FlipDrop</h1>
+  <div class="stage" aria-hidden="true"><i class="ring"></i><i class="ring two"></i><div class="phone"><b></b></div></div>
+  <p class="lead">Throw your phone. Flip it. Catch it.</p>
+  <ul class="rules"><li><b>100</b> per flip</li><li><b>50</b> per spin</li><li><b>x5</b> max combo</li></ul>
+  <button id="go">Start</button>
+  <p id="problem" role="alert" hidden></p>
+  <p class="small">Best throw: <b id="startBest">0</b></p>
+  <p class="small">Stay over a bed or couch, use a case, and keep clear of people. If it hits the floor, that's on you!</p>
+</main>
+
+<main id="play" hidden>
+  <header><span>Score <b id="total">0</b></span><span>Combo <b id="combo">x1</b></span><span>Best <b id="best">0</b></span></header>
+  <section id="card" aria-live="polite">
+    <p id="title">Throw it!</p>
+    <p id="points"></p>
+    <p id="trick"></p>
+    <p id="stats"></p>
+  </section>
+  <button id="finish"><span>Hold to finish</span></button>
+</main>
+
+<main id="end" hidden>
+  <h2>Nice run!</h2>
+  <p id="endScore">0</p>
+  <ul class="rules"><li><b id="endCatches">0</b> catches</li><li><b id="endBest">0</b> best throw</li><li><b id="endCombo">0</b> best streak</li></ul>
+  <p id="endTrick" class="lead"></p>
+  <button id="share">Share score</button>
+  <button id="again" class="plain">Play again</button>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
